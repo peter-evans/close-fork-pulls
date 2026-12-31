@@ -81,6 +81,13 @@ function run() {
             const [owner, repo] = inputs.repository.split('/');
             core.debug(`Repo: ${(0, util_1.inspect)(repo)}`);
             const octokit = github.getOctokit(inputs.token);
+            // If the connection drops partway through a reply, Octokit returns the text
+            // that it has, not an error.
+            octokit.hook.after('request', ({ data, url }, { method }) => {
+                if (method === 'GET' && typeof data === 'string') {
+                    throw new Error(`Failed to read the reply from ${url}`);
+                }
+            });
             const { data: pulls } = yield octokit.rest.pulls.list({
                 owner: owner,
                 repo: repo,
